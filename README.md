@@ -8,11 +8,11 @@
 
 ## **Project Overview** 🌍
 
-This project cleans, models, queries and visualizes **9,994 retail order lines** (US orders, 2014 to 2017) to find which customer segments, regions, products and discount levels drive profit. It uses **Python**, **MySQL** and **Tableau**.
+This project cleans, models, queries and visualizes **9,993 retail order lines** (US orders, 2014 to 2017; 9,994 in the raw data, minus one repeated line) to find which customer segments, regions, products and discount levels drive profit. It uses **Python**, **MySQL** and **Tableau**.
 
 The result is an interactive Tableau dashboard with KPIs for sales, profit, units and discounted sales, plus SQL scripts and an EDA notebook that back it up.
 
-**Headline numbers:** $2,297,200.86 in sales, $286,397.02 in profit (12.5% margin), 37,873 units.
+**Headline numbers:** $2,296,919.49 in sales, $286,409.08 in profit (12.5% margin), 37,871 units.
 
 ---
 
@@ -30,7 +30,7 @@ The result is an interactive Tableau dashboard with KPIs for sales, profit, unit
 ## **Dataset Details** 📑
 
 **Source:** [Tableau Public Sample Dataset](https://public.tableau.com/app/learn/sample-data) (Superstore)  
-**Records:** 9,994  
+**Records:** 9,994 raw, 9,993 after cleaning  
 **Coverage:** United States only, 49 states, orders from 2014 to 2017  
 **Features:** 21 columns (29 after data cleaning and processing)  
 **Data Type:** Sales transactions with geographic, product, customer, and order information
@@ -63,7 +63,7 @@ This project looks for answers to four questions:
 1. **Data Cleaning & Preparation** (`preprocessing_dataset.ipynb`)
 
    * Checked for null values (none), inconsistent categories and ID formats, and impossible values. Converted dates, split them into year, month and day, and derived `profit_margin` and `discounted_sales`.
-   * Found one repeated order line (identical except for `row_id`). It is not removed yet; see *Limitations*.
+   * Removed one repeated order line (order US-2014-150119, identical to another line except for `row_id`), leaving 9,993 rows. This changed total sales by -$281.37 and profit by +$12.06.
 2. **SQL Data Loading** (`dataset_to_sql.ipynb`)
 
    * Split the cleaned data into four MySQL tables (`customer`, `product`, `orders`, `sales`) with primary and foreign keys.
@@ -86,7 +86,7 @@ This project looks for answers to four questions:
 * **Demographic Distribution:** Count customers by region, state and city.
 * **Segment Performance:** Measure sales, profit, and order quantity by segment.
 * **Geographic Insights:** Compare sales and profit across locations.
-* **Purchase Patterns:** Track order frequency, preferred products, and average sales.
+* **Purchase Patterns:** Track orders per customer, average order value, and each customer's most-bought product.
 
 ### **2. Product Analysis** 📦 (`product_analysis.sql`)
 
@@ -118,10 +118,10 @@ All figures are computed from `cleaned_superstore.csv`.
 | --- | --- | --- | --- | --- |
 | 0% | $1,087,908 | $320,988 | 29.5% | 0 of 4,798 |
 | Up to 20% | $846,522 | $100,785 | 11.9% | 523 of 3,803 |
-| 20% to 40% | $234,138 | -$35,817 | -15.3% | 415 of 460 |
+| 20% to 40% | $233,857 | -$35,805 | -15.3% | 414 of 459 |
 | Over 40% | $128,632 | -$99,559 | -77.4% | 933 of 933 |
 
-* **Furniture earns little:** $741,999 in sales, $18,451 in profit (2.5% margin), against about 17% for Technology and Office Supplies.
+* **Furniture earns little:** $741,718 in sales, $18,463 in profit (2.5% margin), against about 17% for Technology and Office Supplies.
 * **Three sub-categories lose money:** Tables (-$17,725), Bookcases (-$3,473) and Supplies (-$1,189).
 * **Central is the weakest region** at a 7.9% margin. West is highest at 14.9%.
 * **Consumer has the most sales ($1.16M) but the lowest margin** (11.5%). Home Office has the highest (14.0%).
@@ -143,8 +143,8 @@ These are descriptive results. I have not tested what causes them.
 ## **Limitations** ⚠️
 
 * **Correlation only.** Heavy discounts go with losses, but I haven't tested whether they cause them.
-* **One repeated order line is still in the cleaned data.** `drop_duplicates()` was called in the cleaning notebook without saving the result, so the cleaned file has 9,994 rows. I haven't measured the effect on totals.
-* **The profitability query in `sales_analysis.sql` is wrong.** `SUM(profit_margin)` adds up row-level ratios, so it ranks by row count as much as margin. Margin should be total profit divided by total sales per group.
+* **The repeated order line may be a real repeat purchase.** It matched another line in every field except `row_id`, so I treated it as a duplicate. The effect is 0.01% of sales either way.
+* **Sample data.** The figures describe the Superstore sample dataset, not a real business.
 
 ---
 
@@ -153,7 +153,7 @@ These are descriptive results. I have not tested what causes them.
 ### **Prerequisites:**
 
 * Python 3.8+
-* MySQL
+* MySQL 8+ (the preferred-product query uses a window function)
 * Jupyter Notebook or VS Code
 * Tableau (for the dashboard)
 
@@ -177,7 +177,7 @@ jupyter notebook
 
 1. Run `preprocessing_dataset.ipynb` to clean the data and write `cleaned_superstore.csv`.
 2. In MySQL, run `superstore_sales.sql` to create the database.
-3. In `dataset_to_sql.ipynb` and `eda.ipynb`, replace the connection settings with your own MySQL host, user and password, then run `dataset_to_sql.ipynb` to load the tables.
+3. Run `dataset_to_sql.ipynb` to load the tables. It connects to MySQL on `localhost` as `root` and asks for your password when you run it; change the host or user in the connection cell if yours differ. Skip the cells marked "optional: drop table". They are for rebuilding existing tables, and running them in order drops the table the previous cell just created.
 4. Run the `*_analysis.sql` scripts, or `eda.ipynb`, to reproduce the results.
 5. Open `Sales Performance Dashboard.twb` in Tableau. It reads `cleaned_superstore.csv` directly, so no database connection is needed.
 
@@ -185,7 +185,6 @@ jupyter notebook
 
 ## **Future Enhancements** 🔮
 
-* **Fix the known issues** listed under Limitations.
 * **Predictive Analytics:** Forecast future sales using time-series models.
 * **Customer Segmentation:** Apply clustering algorithms (e.g., K-Means).
 * **KPI Automation:** Auto-refresh Tableau dashboards via scheduled data extracts.
