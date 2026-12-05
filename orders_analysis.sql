@@ -10,7 +10,7 @@ ORDER BY order_year, order_month;
 -- Shipping Mode Performance
 SELECT
     o.ship_mode,
-    COUNT(o.order_id) AS total_orders,
+    COUNT(DISTINCT o.order_key) AS total_orders,
     SUM(s.sales) AS total_sales,
     SUM(s.profit) AS total_profit,
     AVG(DATEDIFF(o.ship_date, o.order_date)) AS avg_delivery_day,
@@ -28,4 +28,4 @@ SELECT
 FROM orders o
     JOIN sales s ON o.order_key = s.order_key
 GROUP BY lead_time
-ORDER BY lead_time
+ORDER BY lead_time;
