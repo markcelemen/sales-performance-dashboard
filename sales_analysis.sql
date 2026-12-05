@@ -14,7 +14,7 @@ ORDER BY o.order_year, o.order_month;
 SELECT 
     p.category, 
     p.sub_category, 
-    SUM(s.profit_margin) AS profit_margin
+    SUM(s.profit) / SUM(s.sales) AS profit_margin
 FROM sales s
     JOIN product p ON s.product_key = p.product_key
 GROUP BY p.category, p.sub_category
